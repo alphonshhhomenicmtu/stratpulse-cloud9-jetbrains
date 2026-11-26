@@ -1,0 +1,28 @@
+### StratPulse — JetBrains HTTP Client for GRID Esports GraphQL API
+### Open this file in WebStorm or PyCharm, set GRID_API_KEY in http-client.private.env.json,
+### and execute queries directly from the IDE gutter.
+
+### 1. List Recent VALORANT Series (GRID Central Data)
+POST {{centralDataUrl}}
+Content-Type: application/json
+x-api-key: {{GRID_API_KEY}}
+
+{
+  "query": "query StratPulseRecentValorantSeries($titleId: ID!, $first: Int!) { allSeries(filter: { titleId: $titleId }, first: $first, orderBy: StartTimeScheduled, orderDirection: DESC) { edges { node { id startTimeScheduled tournament { name } teams { baseInfo { id name } } } } } }",
+  "variables": {
+    "titleId": "6",
+    "first": 5
+  }
+}
+
+### 2. Fetch Live or Historical Series State (GRID Series State)
+POST {{seriesStateUrl}}
+Content-Type: application/json
+x-api-key: {{GRID_API_KEY}}
+
+{
+  "query": "query StratPulseSeriesState($seriesId: ID!) { seriesState(id: $seriesId) { id startedAt title { name } games { id sequenceNumber map { name } segments { id sequenceNumber finished teams { id name side won score loadoutValue netWorth } } } } }",
+  "variables": {
+    "seriesId": "{{sampleSeriesId}}"
+  }
+}

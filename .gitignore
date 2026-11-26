@@ -1,0 +1,12 @@
+node_modules/
+web/dist/
+coverage/
+docs/demo-1080p.mp4
+requests/http-client.private.env.json
+.env
+.env.local
+.DS_Store
+*.log
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
