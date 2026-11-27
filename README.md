@@ -6,7 +6,7 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 
 - **Live Interactive Console (GitHub Pages):** https://alphonshhhomenicmtu.github.io/stratpulse-cloud9-jetbrains/
 - **8-Slide Pro-Coach & Architecture Deck (PDF):** https://alphonshhhomenicmtu.github.io/stratpulse-cloud9-jetbrains/stratpulse-deck.pdf (local copy: [docs/stratpulse-deck.pdf](docs/stratpulse-deck.pdf))
-- **Narrated 1080p demo (60s, local Devpost upload):** [docs/stratpulse-demo-narrated-1080p.mp4](docs/stratpulse-demo-narrated-1080p.mp4)
+- **Narrated 1080p demo (60s):** [docs/stratpulse-demo-narrated-1080p.mp4](docs/stratpulse-demo-narrated-1080p.mp4). Public YouTube: https://www.youtube.com/watch?v=7o20yuZ1Wg8
 - **JetBrains AI Workflow Guide:** [JETBRAINS_AI_WORKFLOW.md](JETBRAINS_AI_WORKFLOW.md) · **HTTP Client:** [requests/grid-esports.http](requests/grid-esports.http)
 - **Verification Status:** `51/51` Vitest PASS · `0` TypeScript strict errors · `0` Headless Chrome console/page/network errors
 
@@ -110,7 +110,7 @@ To connect live GRID telemetry instead of the built-in 24-round `SYNTHETIC / DEM
 - `JETBRAINS_AI_WORKFLOW.md`: WebStorm/PyCharm, AI Assistant, and Junie workflow notes.
 - `GRID_SETUP.md`: GRID API key setup, query schema notes, and fallback rules.
 - `docs/stratpulse-deck.pdf`: 8-slide coach and architecture deck.
-- `docs/stratpulse-demo-narrated-1080p.mp4`: 60-second narrated demo for the Devpost upload.
+- `docs/stratpulse-demo-narrated-1080p.mp4`: 60-second narrated demo. Public YouTube: https://www.youtube.com/watch?v=7o20yuZ1Wg8
 
 ---
 
