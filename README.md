@@ -6,6 +6,7 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 
 - **Live Interactive Console (GitHub Pages):** https://alphonshhhomenicmtu.github.io/stratpulse-cloud9-jetbrains/
 - **8-Slide Pro-Coach & Architecture Deck (PDF):** https://alphonshhhomenicmtu.github.io/stratpulse-cloud9-jetbrains/stratpulse-deck.pdf (local copy: [docs/stratpulse-deck.pdf](docs/stratpulse-deck.pdf))
+- **Narrated 1080p demo (60s, local Devpost upload):** [docs/stratpulse-demo-narrated-1080p.mp4](docs/stratpulse-demo-narrated-1080p.mp4)
 - **JetBrains AI Workflow Guide:** [JETBRAINS_AI_WORKFLOW.md](JETBRAINS_AI_WORKFLOW.md) · **HTTP Client:** [requests/grid-esports.http](requests/grid-esports.http)
 - **Verification Status:** `51/51` Vitest PASS · `0` TypeScript strict errors · `0` Headless Chrome console/page/network errors
 
@@ -18,7 +19,7 @@ StratPulse turns GRID esports telemetry into a 60-second tactical timeout consol
 1. **GRID Esports GraphQL Adapter (`src/grid/gridClient.ts`)**
    - Queries GRID Central Data (`allSeries`) and Series State (`seriesState`) GraphQL endpoints using `GRID_API_KEY` from environment variables.
    - Normalizes `SeriesState`, `Game`, `Segment` (round), `Team`, `Player`, economy fields (`loadoutValue`, `netWorth`), spike plant/defuse/detonate objectives, kills, and utility casts.
-   - Tolerates malformed, partial, or missing fields with non-fatal warnings and scales world coordinates cleanly into `[5, 95]` tactical map coordinates.
+   - Tolerates malformed, partial, or missing fields with non-fatal warnings and maps world coordinates into `[5, 95]` tactical map space.
    - When `GRID_API_KEY` is absent, automatically loads a deterministic **24-round VCT-style demo replay** across **Ascent (12R)** and **Haven (12R)** clearly labeled `SYNTHETIC / DEMO REPLAY`.
 
 2. **Calibrated Logistic WPA Engine (`src/analytics/winProbModel.ts`)**
@@ -45,7 +46,7 @@ StratPulse turns GRID esports telemetry into a 60-second tactical timeout consol
 ```text
 +-------------------------------------------------------------------+
 |               GRID Central Data & Series State GraphQL            |
-|        (api-op.grid.gg — x-api-key strictly via GRID_API_KEY)     |
+|        (api-op.grid.gg, x-api-key strictly via GRID_API_KEY)      |
 +----------------------------------+--------------------------------+
                                    |
                                    v (automatic SYNTHETIC / DEMO fallback)
@@ -96,19 +97,20 @@ To connect live GRID telemetry instead of the built-in 24-round `SYNTHETIC / DEM
 
 ## Project Layout
 
-- `src/types/esports.ts` — Shared TypeScript domain models for rounds, frames, economy, WPA, and utility telemetry.
-- `src/grid/gridClient.ts` — GRID Central Data & Series State GraphQL client and resilient payload normalizer.
-- `src/grid/demoSeries.ts` — Deterministic 24-round replay dataset (Ascent 12R + Haven 12R).
-- `src/grid/mapGeometry.ts` — Normalized 2D tactical geometry and callouts for Ascent and Haven.
-- `src/analytics/winProbModel.ts` — Logistic win-probability and player WPA attribution engine.
-- `src/analytics/ecoOptimizer.ts` — VALORANT 2-round economy EV calculator.
-- `src/analytics/utilityEfficiency.ts` — Utility-to-trade conversion, early-waste detection, post-plant delay, and timeout brief generator.
-- `web/` — Vite + React 2D minimap replay dashboard (`web/dist` static output).
-- `tests/` — Vitest unit and integration suite covering WPA math, economy EV edge cases, utility conversion windows, and malformed GRID payloads.
-- `requests/grid-esports.http` — JetBrains IDE HTTP Client file for live GRID GraphQL testing.
-- `JETBRAINS_AI_WORKFLOW.md` — Reproducible JetBrains WebStorm/PyCharm + AI Assistant + Junie workflow documentation.
-- `GRID_SETUP.md` — GRID API key setup, query schema notes, and fallback rules.
-- `docs/stratpulse-deck.pdf` — 8-slide pro-coach & system architecture presentation deck.
+- `src/types/esports.ts`: Shared TypeScript domain models for rounds, frames, economy, WPA, and utility telemetry.
+- `src/grid/gridClient.ts`: GRID Central Data and Series State GraphQL client and payload normalizer.
+- `src/grid/demoSeries.ts`: Deterministic 24-round replay dataset (Ascent 12R + Haven 12R).
+- `src/grid/mapGeometry.ts`: Normalized 2D tactical geometry and callouts for Ascent and Haven.
+- `src/analytics/winProbModel.ts`: Logistic win-probability and player WPA attribution engine.
+- `src/analytics/ecoOptimizer.ts`: VALORANT 2-round economy EV calculator.
+- `src/analytics/utilityEfficiency.ts`: Utility-to-trade conversion, early-waste detection, post-plant delay, and timeout brief generator.
+- `web/`: Vite + React 2D minimap replay dashboard (`web/dist` static output).
+- `tests/`: Vitest suite covering WPA math, economy EV edge cases, utility conversion windows, and malformed GRID payloads.
+- `requests/grid-esports.http`: JetBrains IDE HTTP Client file for live GRID GraphQL testing.
+- `JETBRAINS_AI_WORKFLOW.md`: WebStorm/PyCharm, AI Assistant, and Junie workflow notes.
+- `GRID_SETUP.md`: GRID API key setup, query schema notes, and fallback rules.
+- `docs/stratpulse-deck.pdf`: 8-slide coach and architecture deck.
+- `docs/stratpulse-demo-narrated-1080p.mp4`: 60-second narrated demo for the Devpost upload.
 
 ---
 
@@ -125,4 +127,4 @@ To connect live GRID telemetry instead of the built-in 24-round `SYNTHETIC / DEM
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
