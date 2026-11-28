@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createDemoSeries } from '@core/grid/demoSeries';
+import { GridEsportsClient } from '@core/grid/gridClient';
 import { aggregatePlayerWpa, analyzeRoundWpa } from '@core/analytics/winProbModel';
 import { evaluateUtilityEfficiency, generateTimeoutBrief } from '@core/analytics/utilityEfficiency';
 import type { EcoOptimizerInput, PlayerProfile, RoundRecord } from '@core/types/esports';
@@ -32,7 +33,24 @@ function buildEcoFromRound(round: RoundRecord, focusTeamId: string): EcoOptimize
 }
 
 export const App: React.FC = () => {
-  const series = useMemo(() => createDemoSeries(), []);
+  const [series, setSeries] = useState(() => createDemoSeries());
+
+  useEffect(() => {
+    const seriesId = new URLSearchParams(window.location.search).get('seriesId')?.trim() || undefined;
+    const client = new GridEsportsClient();
+    let cancelled = false;
+    void client.loadSeriesOrDemo(seriesId).then((result) => {
+      if (cancelled || result.usedFallbackDemo) return;
+      setSeries(result.series);
+      setSelectedMapIdx(0);
+      setSelectedRoundIdx(0);
+      setCurrentTimeSec(0);
+      setIsPlaying(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [selectedMapIdx, setSelectedMapIdx] = useState(0);
   const [selectedRoundIdx, setSelectedRoundIdx] = useState(0);

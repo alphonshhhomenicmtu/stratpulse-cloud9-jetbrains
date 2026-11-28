@@ -8,7 +8,7 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 - **8-Slide Pro-Coach & Architecture Deck (PDF):** https://alphonshhhomenicmtu.github.io/stratpulse-cloud9-jetbrains/stratpulse-deck.pdf (local copy: [docs/stratpulse-deck.pdf](docs/stratpulse-deck.pdf))
 - **Narrated 1080p demo (60s):** [docs/stratpulse-demo-narrated-1080p.mp4](docs/stratpulse-demo-narrated-1080p.mp4). Public YouTube: https://www.youtube.com/watch?v=7o20yuZ1Wg8
 - **JetBrains AI Workflow Guide:** [JETBRAINS_AI_WORKFLOW.md](JETBRAINS_AI_WORKFLOW.md) · **HTTP Client:** [requests/grid-esports.http](requests/grid-esports.http)
-- **Verification Status:** `51/51` Vitest PASS · `0` TypeScript strict errors · `0` Headless Chrome console/page/network errors
+- **Verification Status:** `52/52` Vitest PASS · `0` TypeScript strict errors · `0` Headless Chrome console/page/network errors
 
 StratPulse turns GRID esports telemetry into a 60-second tactical timeout console for VALORANT coaching staff. Instead of digging through raw scoreboard spreadsheets between maps or guessing whether a second-loss force buy makes mathematical sense, coaches can scrub round-by-round 2D minimap replays, inspect calibrated Win-Probability Added (WPA) spikes, evaluate 2-round economy Expected Value (EV), and generate concrete timeout callouts in one click.
 
@@ -118,7 +118,7 @@ To connect live GRID telemetry instead of the built-in 24-round `SYNTHETIC / DEM
 
 | Gate | Command / Check | Result |
 | --- | --- | --- |
-| Unit & Integration Suite | `npm test` (Vitest) | **51 / 51 PASS** (`winProbModel`: 14, `ecoOptimizer`: 13, `utilityEfficiency`: 12, `gridClient`: 12) |
+| Unit & Integration Suite | `npm test` (Vitest) | **52 / 52 PASS** (`winProbModel`: 14, `ecoOptimizer`: 13, `utilityEfficiency`: 12, `gridClient`: 13) |
 | Strict Typecheck | `npm run typecheck` (`tsc --noEmit`) | **0 errors** (`strict: true`, `noUnusedLocals`, `noUnusedParameters`) |
 | Production Bundle | `npm run build` (`vite build --base=./`) | Clean static build with inline SVG favicon & zero external CDN dependencies |
 | Live Browser QA | Headless Chrome against live GitHub Pages | **0 console errors, 0 page errors, 0 failed network requests** |
