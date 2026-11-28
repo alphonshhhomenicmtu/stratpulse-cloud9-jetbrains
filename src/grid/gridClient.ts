@@ -197,6 +197,28 @@ function asString(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback;
 }
 
+/** Fraction in [0, 1], or null when the live field is missing. Accepts 0-1 or 0-100. */
+function readUnitProgress(source: Record<string, unknown>): number | null {
+  const raw = source.defuseProgress ?? source.progress ?? source.completion ?? source.percentComplete;
+  if (raw === undefined || raw === null || typeof raw === 'boolean') return null;
+  const n = asNumber(raw, Number.NaN);
+  if (!Number.isFinite(n)) return null;
+  if (n > 1 && n <= 100) return n / 100;
+  if (n >= 0 && n <= 1) return n;
+  return null;
+}
+
+function isHalfDefuseSignal(source: Record<string, unknown>, objType: string): boolean {
+  if (source.half === true || source.defuseHalfDone === true || source.defuseHalf === true || source.halfDefused === true) {
+    return true;
+  }
+  const compact = objType.replace(/[\s_-]+/g, '');
+  if (compact.includes('defusehalf') || compact.includes('halfdefuse')) return true;
+  if (objType.includes('defuse') && objType.includes('half')) return true;
+  const progress = readUnitProgress(source);
+  return progress !== null && progress >= 0.5 && progress < 1;
+}
+
 function normalizeMapName(raw: unknown, warnings: string[]): MapName {
   const name = asString(raw, 'Ascent').toLowerCase();
   if (name.includes('haven')) return 'Haven';
@@ -408,6 +430,15 @@ export function normalizeGridSeriesStatePayload(payload: unknown): SeriesData {
               x: normalizeCoord(pos.x, site === 'A' ? 22 : site === 'B' ? 55 : 80),
               y: normalizeCoord(pos.y, 24),
             });
+          } else if (isHalfDefuseSignal(obj, objType)) {
+            spikeEvents.push({
+              type: 'DEFUSE_HALF',
+              timestampSec: ts,
+              playerId: pid,
+              site,
+              x: normalizeCoord(pos.x, site === 'A' ? 22 : site === 'B' ? 55 : 80),
+              y: normalizeCoord(pos.y, 24),
+            });
           } else if (objType.includes('defuse')) {
             spikeEvents.push({
               type: 'DEFUSE_COMPLETE',
@@ -429,6 +460,35 @@ export function normalizeGridSeriesStatePayload(payload: unknown): SeriesData {
           }
         }
         spikeEvents.sort((a, b) => a.timestampSec - b.timestampSec);
+
+        // Segment-level bomb/defuse state. Absent or untimed fields stay false.
+        if (!spikeEvents.some((s) => s.type === 'DEFUSE_HALF')) {
+          const bombRaw = seg.spike ?? seg.bomb ?? seg.bombState ?? seg.spikeState;
+          if (bombRaw && typeof bombRaw === 'object') {
+            const bomb = bombRaw as Record<string, unknown>;
+            const bombType = asString(bomb.type ?? bomb.state ?? bomb.status, '').toLowerCase();
+            if (isHalfDefuseSignal(bomb, bombType)) {
+              const timed = bomb.defuseHalfAtSec ?? bomb.halfAtSec ?? bomb.defuseStartedAtSec ?? bomb.completedAtSec;
+              if (timed !== undefined && timed !== null) {
+                const siteRaw = asString(bomb.site, 'A').toUpperCase();
+                const site: 'A' | 'B' | 'C' = siteRaw === 'B' ? 'B' : siteRaw === 'C' ? 'C' : 'A';
+                const pos =
+                  bomb.position && typeof bomb.position === 'object'
+                    ? (bomb.position as Record<string, unknown>)
+                    : {};
+                spikeEvents.push({
+                  type: 'DEFUSE_HALF',
+                  timestampSec: asNonNegative(timed, 0),
+                  playerId: asString(bomb.playerId, teamA.players[0]?.id ?? `${atkTeamId}-p1`),
+                  site,
+                  x: normalizeCoord(pos.x, site === 'A' ? 22 : site === 'B' ? 55 : 80),
+                  y: normalizeCoord(pos.y, 24),
+                });
+                spikeEvents.sort((a, b) => a.timestampSec - b.timestampSec);
+              }
+            }
+          }
+        }
 
         // Normalize kills
         const rawKills = Array.isArray(seg.kills) ? seg.kills : [];
@@ -585,7 +645,9 @@ export function normalizeGridSeriesStatePayload(payload: unknown): SeriesData {
             spikeSite: planted ? plantEvent?.site ?? 'A' : null,
             spikeX: planted ? plantEvent?.x ?? 22 : null,
             spikeY: planted ? plantEvent?.y ?? 24 : null,
-            defuseHalfDone: false,
+            defuseHalfDone: spikeEvents.some(
+              (s) => s.type === 'DEFUSE_HALF' && ts >= s.timestampSec
+            ),
             siteControl: planted ? 0.45 : -0.15,
             atkLoadoutAlive: atkLoadout,
             defLoadoutAlive: defLoadout,

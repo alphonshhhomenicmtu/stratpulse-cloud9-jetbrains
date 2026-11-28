@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { analyzeRoundWpa } from '../src/analytics/winProbModel';
 import { createDemoSeries, SYNTHETIC_DEMO_DISCLAIMER } from '../src/grid/demoSeries';
 import {
   GridEsportsClient,
   normalizeGridSeriesStatePayload,
 } from '../src/grid/gridClient';
+import type { PlayerProfile } from '../src/types/esports';
 
 describe('gridClient & demoSeries — GRID GraphQL Adapter and Synthetic Demo', () => {
   const originalEnvKey = process.env.GRID_API_KEY;
@@ -326,5 +328,123 @@ describe('gridClient & demoSeries — GRID GraphQL Adapter and Synthetic Demo', 
     process.env.GRID_API_KEY = 'env-provided-ephemeral-key';
     const client = new GridEsportsClient();
     expect(client.hasApiKey()).toBe(true);
+  });
+
+  it('derives defuseHalfDone from live GRID bomb state and moves round WPA', () => {
+    const teams = [
+      {
+        id: 't-c9',
+        name: 'Cloud9',
+        side: 'ATK',
+        players: [
+          { id: 'p1', name: 'OxyDemo', character: { name: 'Jett' } },
+          { id: 'p2', name: 'CtrlDemo', character: { name: 'Omen' } },
+        ],
+      },
+      {
+        id: 't-opp',
+        name: 'OpponentX',
+        side: 'DEF',
+        players: [
+          { id: 'p3', name: 'DefA', character: { name: 'Sova' } },
+          { id: 'p4', name: 'DefB', character: { name: 'Killjoy' } },
+        ],
+      },
+    ];
+    const segmentTeams = [
+      {
+        id: 't-c9',
+        side: 'attacker',
+        won: false,
+        score: 0,
+        loadoutValue: 12000,
+        netWorth: 14000,
+        players: [
+          { id: 'p1', alive: true, currentHealth: 100, currentArmor: 50, position: { x: 24, y: 70 } },
+          { id: 'p2', alive: true, currentHealth: 100, currentArmor: 25, position: { x: 28, y: 74 } },
+        ],
+      },
+      {
+        id: 't-opp',
+        side: 'defender',
+        won: true,
+        score: 1,
+        loadoutValue: 11000,
+        netWorth: 13000,
+        players: [
+          { id: 'p3', alive: true, currentHealth: 80, currentArmor: 25, position: { x: 22, y: 24 } },
+          { id: 'p4', alive: true, currentHealth: 90, currentArmor: 25, position: { x: 26, y: 20 } },
+        ],
+      },
+    ];
+
+    const seriesFor = (objectives: unknown[], bomb?: Record<string, unknown>) =>
+      normalizeGridSeriesStatePayload({
+        seriesState: {
+          id: 'half-defuse-wpa',
+          games: [
+            {
+              id: 'g-half',
+              map: { name: 'Ascent' },
+              teams,
+              segments: [
+                {
+                  sequenceNumber: 3,
+                  durationSec: 70,
+                  teams: segmentTeams,
+                  objectives,
+                  kills: [],
+                  utilityCasts: [],
+                  ...(bomb ? { bomb } : {}),
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+    const plain = seriesFor([
+      { type: 'plantSpike', completedAtSec: 30, playerId: 'p2', site: 'A', position: { x: 22, y: 24 } },
+    ]);
+    expect(plain.games[0].rounds[0].frames.every((f) => f.defuseHalfDone === false)).toBe(true);
+    expect(plain.games[0].rounds[0].spikeEvents.some((s) => s.type === 'DEFUSE_HALF')).toBe(false);
+
+    const half = seriesFor([
+      { type: 'plantSpike', completedAtSec: 30, playerId: 'p2', site: 'A', position: { x: 22, y: 24 } },
+      { type: 'defuseHalf', completedAtSec: 40, playerId: 'p3', site: 'A', position: { x: 22, y: 24 } },
+      { type: 'defuseSpike', completedAtSec: 44, playerId: 'p3', site: 'A', position: { x: 22, y: 24 } },
+    ]);
+    const halfRound = half.games[0].rounds[0];
+    expect(halfRound.spikeEvents.map((s) => s.type)).toEqual(['PLANT', 'DEFUSE_HALF', 'DEFUSE_COMPLETE']);
+    const before = halfRound.frames.find((f) => f.timestampSec === 30);
+    const atHalf = halfRound.frames.find((f) => f.timestampSec === 40);
+    expect(before?.defuseHalfDone).toBe(false);
+    expect(atHalf?.phase).not.toBe('ENDED');
+    expect(atHalf?.defuseHalfDone).toBe(true);
+
+    const lookup = new Map<string, PlayerProfile>();
+    for (const team of half.games[0].teams) {
+      for (const player of team.players) lookup.set(player.id, player);
+    }
+    const live = analyzeRoundWpa(halfRound, lookup).points.find((p) => p.timestampSec === 40);
+    const baselineRound = {
+      ...halfRound,
+      frames: halfRound.frames.map((frame) =>
+        frame.timestampSec === 40 ? { ...frame, defuseHalfDone: false } : frame
+      ),
+    };
+    const baseline = analyzeRoundWpa(baselineRound, lookup).points.find((p) => p.timestampSec === 40);
+    expect(live).toBeDefined();
+    expect(baseline).toBeDefined();
+    expect(live!.atkWinProb).toBeLessThan(baseline!.atkWinProb);
+
+    const fromBomb = seriesFor(
+      [{ type: 'plantSpike', completedAtSec: 30, playerId: 'p2', site: 'A' }],
+      { defuseHalfDone: true, defuseHalfAtSec: 40, site: 'A', playerId: 'p3' }
+    );
+    const bombFrame = fromBomb.games[0].rounds[0].frames.find((f) => f.timestampSec === 40);
+    expect(bombFrame?.defuseHalfDone).toBe(true);
+    const bombBefore = fromBomb.games[0].rounds[0].frames.find((f) => f.timestampSec === 30);
+    expect(bombBefore?.defuseHalfDone).toBe(false);
   });
 });
